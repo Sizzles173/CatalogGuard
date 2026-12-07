@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CatalogGuard AI — Omnichannel E-Commerce Catalog & Attribute Conflict Monitor</title>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              950: '#090D16',
+              900: '#0E1422',
+              850: '#131B2E',
+              800: '#1A243B',
+              700: '#24314F',
+            },
+            emerald: {
+              400: '#34D399',
+              500: '#10B981',
+              600: '#059669',
+            },
+            indigo: {
+              400: '#818CF8',
+              500: '#6366F1',
+              600: '#4F46E5',
+            }
+          },
+          boxShadow: {
+            'glow-emerald': '0 0 32px -6px rgba(16, 185, 129, 0.35)',
+            'glow-indigo': '0 0 32px -6px rgba(99, 102, 241, 0.35)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #090D16;
+      color: #F8FAFC;
+      overflow-x: hidden;
+    }
+    .bg-grid-mesh {
+      background-image: 
+        linear-gradient(to right, rgba(99, 102, 241, 0.07) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(16, 185, 129, 0.06) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+    .glass-card {
+      background: rgba(14, 20, 34, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .glass-header {
+      background: rgba(9, 13, 22, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    }
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #1A243B;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      background: #10B981;
+      border: 2px solid #090D16;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.85);
+      margin-top: -6px;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090D16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1A243B;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #2D3B5E;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-3 pointer-events-none"></div>
+
+  <!-- 1. STICKY GLASSMORPHIC NAVBAR -->
+  <header class="sticky top-0 z-40 glass-header">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 sm:h-20">
+        <!-- Brand Logo -->
+        <a href="#" class="flex items-center gap-3 group">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-indigo-500 p-[1px] shadow-glow-emerald">
+            <div class="w-full h-full bg-obsidian-950 rounded-[11px] flex items-center justify-center">
+              <svg class="w-5 h-5 text-emerald-400 group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-lg sm:text-xl tracking-tight text-white">CatalogGuard<span class="text-emerald-400"> AI</span></span>
+            <span class="hidden sm:inline-block text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">SP-API v3</span>
+          </div>
+        </a>
+
+        <!-- Desktop Navigation Links -->
+        <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-300">
+          <a href="#live-auditor" class="hover:text-emerald-400 transition-colors">Live Feed Auditor</a>
+          <a href="#features" class="hover:text-emerald-400 transition-colors">Features</a>
+          <a href="#how-it-works" class="hover:text-emerald-400 transition-colors">How It Works</a>
+          <a href="#pricing" class="hover:text-emerald-400 transition-colors">Pricing</a>
+          <a href="#roi-calculator" class="hover:text-emerald-400 transition-colors">ROI Calculator</a>
+        </nav>
+
+        <!-- Header CTAs -->
+        <div class="flex items-center gap-3">
+          <button onclick="openSignInModal()" class="hidden sm:inline-flex px-4 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors rounded-lg">
+            Sign In
+          </button>
+          <button onclick="openAuditModal()" class="px-4 py-2 sm:px-5 sm:py-2.5 text-sm font-semibold text-obsidian-950 bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 rounded-xl shadow-glow-emerald transition-all transform hover:-translate-y-0.5">
+            Audit My Catalog
+          </button>
+          <!-- Mobile Hamburger -->
+          <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60" aria-label="Toggle Menu">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Menu Drawer -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-slate-800 bg-obsidian-950/95 px-4 pt-3 pb-5 space-y-2">
+      <a href="#live-auditor" onclick="toggleMobileMenu()" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-emerald-400">Live Feed Auditor</a>
+      <a href="#features" onclick="toggleMobileMenu()" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-emerald-400">Features</a>
+      <a href="#how-it-works" onclick="toggleMobileMenu()" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-emerald-400">How It Works</a>
+      <a href="#pricing" onclick="toggleMobileMenu()" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-emerald-400">Pricing</a>
+      <a href="#roi-calculator" onclick="toggleMobileMenu()" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-emerald-400">ROI Calculator</a>
+      <div class="pt-2 border-t border-slate-800 flex gap-2">
+        <button onclick="toggleMobileMenu(); openSignInModal();" class="w-full py-2 text-sm font-medium text-slate-300 border border-slate-700 rounded-xl">Sign In</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. HERO SECTION -->
+  <section class="relative pt-14 pb-20 sm:pt-20 sm:pb-28 overflow-hidden bg-grid-mesh">
+    <!-- Ambient Lighting -->
+    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[780px] h-[360px] bg-indigo-500/15 blur-[130px] rounded-full pointer-events-none"></div>
+    <div class="absolute top-36 right-12 w-[360px] h-[360px] bg-emerald-500/12 blur-[120px] rounded-full pointer-events-none"></div>
+
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <!-- Status Pill -->
+      <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-obsidian-900/90 border border-indigo-500/30 text-xs sm:text-sm text-indigo-300 mb-8 shadow-sm">
+        <span class="flex h-2 w-2 relative">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+        </span>
+        <span>Autonomous Omnichannel Catalog Guardian — Shopify • Amazon • TikTok Shop • Walmart</span>
+      </div>
+
+      <!-- Headline -->
+      <h1 class="text-4xl sm:text-6xl lg:text-[64px] font-extrabold tracking-tight text-white max-w-5xl mx-auto leading-[1.08]">
+        Stop losing <span class="bg-gradient-to-r from-emerald-400 via-teal-300 to-indigo-400 bg-clip-text text-transparent">Buy Boxes</span> and getting listings suppressed over silent catalog drift.
+      </h1>
+
+      <!-- Subheadline -->
+      <p class="mt-6 text-base sm:text-xl text-slate-400 max-w-3xl mx-auto leading-relaxed">
+        CatalogGuard AI continuously audits your live product feeds across <span class="text-slate-200 font-medium">Shopify</span>, <span class="text-slate-200 font-medium">Amazon Seller Central</span>, <span class="text-slate-200 font-medium">TikTok Shop</span>, and <span class="text-slate-200 font-medium">Walmart Marketplace</span>—catching mismatched specs, banned claims, image compliance errors, and GTIN/UPC conflicts before suppression strikes.
+      </p>
+
+      <!-- Hero CTAs -->
+      <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+        <button onclick="openAuditModal()" class="w-full sm:w-auto px-7 py-4 text-base font-semibold text-obsidian-950 bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 rounded-xl shadow-glow-emerald transition-all flex items-center justify-center gap-2">
+          <span>Run Free Catalog Scan</span>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </button>
+        <a href="#live-auditor" class="w-full sm:w-auto px-7 py-4 text-base font-semibold text-slate-200 bg-obsidian-900/90 hover:bg-obsidian-800 border border-slate-700/80 rounded-xl transition-all flex items-center justify-center gap-2">
+          <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          <span>Explore Live Auditor</span>
+        </a>
+      </div>
+
+      <!-- Trust Badges Strip -->
+      <div class="mt-14 pt-8 border-t border-slate-800/80 max-w-5xl mx-auto">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 text-left">
+          <div class="flex items-center gap-3 p-3.5 rounded-xl bg-obsidian-900/70 border border-slate-800">
+            <div class="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0 text-emerald-400 font-mono text-xs font-bold">
+              S+
+            </div>
+            <div>
+              <div class="text-xs sm:text-sm font-semibold text-white">Shopify Plus Certified</div>
+              <div class="text-[11px] text-slate-400">GraphQL Admin API Sync</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 p-3.5 rounded-xl bg-obsidian-900/70 border border-slate-800">
+            <div class="w-9 h-9 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shrink-0 text-indigo-400 font-mono text-xs font-bold">
+              SP
+            </div>
+            <div>
+              <div class="text-xs sm:text-sm font-semibold text-white">Amazon SP-API Partner</div>
+              <div class="text-[11px] text-slate-400">Listings & Feeds v2021-08</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 p-3.5 rounded-xl bg-obsidian-900/70 border border-slate-800">
+            <div class="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0 text-emerald-400 font-mono text-xs font-bold">
+              TT
+            </div>
+            <div>
+              <div class="text-xs sm:text-sm font-semibold text-white">TikTok Shop Ready</div>
+              <div class="text-[11px] text-slate-400">Real-time Policy Guardrails</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 p-3.5 rounded-xl bg-obsidian-900/70 border border-slate-800">
+            <div class="w-9 h-9 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shrink-0 text-indigo-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+            </div>
+            <div>
+              <div class="text-xs sm:text-sm font-semibold text-white">SOC 2 Type II</div>
+              <div class="text-[11px] text-slate-400">Zero-retention feed vault</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. INTERACTIVE OMNICHANNEL FEED & CONFLICT AUDITOR (CENTERPIECE WORKBENCH) -->
+  <section id="live-auditor" class="py-16 sm:py-24 relative border-t border-slate-800/80 bg-obsidian-900/40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Header & SKU Switcher -->
+      <div class="flex flex-col xl:flex-row xl:items-end justify-between gap-6 mb-10">
+        <div>
+          <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-emerald-400 mb-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Live Omnichannel Feed & Conflict Auditor
+          </div>
+          <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">
+            Inspect & Auto-Resolve Live Catalog Drift
+          </h2>
+          <p class="mt-2 text-slate-400 max-w-2xl text-sm sm:text-base">
+            Select an omnichannel SKU below to inspect attribute conflicts across marketplaces, review cited seller policy violations, and test one-click bi-directional remediation.
+          </p>
+        </div>
+
+        <!-- 3 Realistic SKU Scenario Pills -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-obsidian-950 p-2 rounded-2xl border border-slate-800">
+          <button id="sku-btn-CG-902" onclick="selectSku('CG-902')" class="px-3.5 py-2.5 rounded-xl text-left transition-all bg-obsidian-800 text-white border border-indigo-500/50 shadow-sm">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-mono font-bold text-indigo-300">#CG-902</span>
+              <span id="pill-badge-CG-902" class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono">2 CONFLICTS</span>
+            </div>
+            <div class="text-xs text-slate-200 mt-1 font-medium truncate">HydraGlow Vitamin C Serum</div>
+          </button>
+
+          <button id="sku-btn-CG-418" onclick="selectSku('CG-418')" class="px-3.5 py-2.5 rounded-xl text-left transition-all text-slate-400 hover:text-white border border-transparent">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-mono font-bold text-emerald-400">#CG-418</span>
+              <span id="pill-badge-CG-418" class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono">2 CONFLICTS</span>
+            </div>
+            <div class="text-xs text-slate-300 mt-1 font-medium truncate">AeroPulse ANC Headphones</div>
+          </button>
+
+          <button id="sku-btn-CG-115" onclick="selectSku('CG-115')" class="px-3.5 py-2.5 rounded-xl text-left transition-all text-slate-400 hover:text-white border border-transparent">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-mono font-bold text-indigo-300">#CG-115</span>
+              <span id="pill-badge-CG-115" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono">BUY BOX RISK</span>
+            </div>
+            <div class="text-xs text-slate-300 mt-1 font-medium truncate">NordicRoast Espresso (2lb)</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- WORKBENCH SHELL -->
+      <div class="rounded-2xl border border-slate-800 bg-obsidian-950 shadow-2xl overflow-hidden">
+        <!-- Top Status Bar -->
+        <div class="px-4 sm:px-6 py-3.5 bg-obsidian-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-rose-500/80"></span>
+              <span class="w-3 h-3 rounded-full bg-amber-500/80"></span>
+              <span class="w-3 h-3 rounded-full bg-emerald-500/80"></span>
+            </div>
+            <span class="h-4 w-[1px] bg-slate-700"></span>
+            <span id="wb-sku-header" class="text-xs sm:text-sm font-mono text-white font-semibold">
+              SKU #CG-902 • HydraGlow Vitamin C Serum (30ml)
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 text-xs font-mono">
+            <span id="wb-gtin-badge" class="px-2.5 py-0.5 rounded bg-obsidian-800 text-slate-300 border border-slate-700">GTIN: 00850048192041</span>
+            <span id="wb-scan-status" class="px-2.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">Drift Detected • 2m ago</span>
+          </div>
+        </div>
+
+        <!-- Split-Screen Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-800">
+          
+          <!-- LEFT PANEL: CHANNEL SYNC MATRIX + RAW ATTRIBUTE DIFF (5 cols) -->
+          <div class="lg:col-span-5 p-4 sm:p-6 space-y-6 bg-obsidian-950/70">
+            <!-- Channel Sync Matrix -->
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400">Channel Sync Matrix</h3>
+                <span class="text-[11px] font-mono text-slate-500">Live Webhook Stream</span>
+              </div>
+              <div id="channel-matrix-grid" class="grid grid-cols-2 gap-2.5">
+                <!-- Populated dynamically via JS -->
+              </div>
+            </div>
+
+            <!-- Side-by-Side Raw Attribute Diff View -->
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400">Raw Attribute Diff (Master vs Drift)</h3>
+                <span class="text-[11px] font-mono text-indigo-400">PIM Source of Truth</span>
+              </div>
+              <div id="raw-diff-container" class="space-y-2.5 font-mono text-xs">
+                <!-- Populated dynamically via JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT PANEL: AI CONFLICT ALERTS & REMEDIATION PREVIEW (7 cols) -->
+          <div class="lg:col-span-7 flex flex-col bg-obsidian-900/25">
+            <!-- Right Header + View Switcher -->
+            <div class="px-4 sm:px-6 py-3.5 border-b border-slate-800 bg-obsidian-900/50 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">AI Policy & Spec Guardrails</span>
+                <span id="wb-revenue-risk" class="px-2 py-0.5 text-[11px] font-mono rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                  $1,420/day GMV at risk
+                </span>
+              </div>
+
+              <!-- Toggle: Visual Diff View vs Normalized Feed JSON -->
+              <div class="inline-flex rounded-lg bg-obsidian-950 p-1 border border-slate-800">
+                <button id="toggle-visual-btn" onclick="switchRightView('visual')" class="px-3 py-1 rounded-md text-xs font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 transition-all">
+                  Visual Diff View
+                </button>
+                <button id="toggle-json-btn" onclick="switchRightView('json')" class="px-3 py-1 rounded-md text-xs font-mono text-slate-400 hover:text-white transition-all">
+                  { } Normalized Feed JSON
+                </button>
+              </div>
+            </div>
+
+            <!-- Scrollable Body -->
+            <div class="p-4 sm:p-6 flex-1 space-y-5 overflow-y-auto max-h-[640px]">
+              <!-- Visual Diff View -->
+              <div id="right-visual-view" class="space-y-4">
+                <div id="conflict-alerts-list" class="space-y-4">
+                  <!-- Populated via JS -->
+                </div>
+              </div>
+
+              <!-- Normalized Feed JSON View -->
+              <div id="right-json-view" class="hidden space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-mono text-slate-400">catalogguard_remediated_payload_v3.json</span>
+                  <button onclick="copyNormalizedJson()" class="text-xs font-mono text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    Copy Payload
+                  </button>
+                </div>
+                <pre id="normalized-json-pre" class="p-4 rounded-xl bg-obsidian-950 border border-slate-800 font-mono text-xs text-emerald-300 overflow-x-auto leading-relaxed"></pre>
+              </div>
+            </div>
+
+            <!-- Interactive Bottom Action Bar -->
+            <div class="px-4 sm:px-6 py-4 bg-obsidian-900/95 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div id="bottom-sync-caption" class="text-xs text-slate-400 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+                <span>AI remediation patches staged for SP-API, TikTok & Walmart feeds</span>
+              </div>
+
+              <div class="flex items-center gap-2.5 w-full sm:w-auto">
+                <button id="btn-reset-sku" onclick="resetCurrentSku()" class="hidden px-3.5 py-2.5 rounded-xl text-xs font-mono text-slate-300 bg-obsidian-800 hover:bg-slate-700 border border-slate-700 transition-colors">
+                  Simulate Drift Again
+                </button>
+                <button id="btn-autofix-push" onclick="autoFixAndPushSync()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-obsidian-950 bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 shadow-glow-emerald transition-all flex items-center justify-center gap-2">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                  <span>Auto-Fix & Push Sync</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. CORE CAPABILITIES GRID (4 CARDS) -->
+  <section id="features" class="py-20 sm:py-28 border-t border-slate-800/80 relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-3xl mx-auto mb-16">
+        <span class="text-xs font-mono uppercase tracking-wider text-indigo-400">Omnichannel Catalog Intelligence</span>
+        <h2 class="mt-2 text-3xl sm:text-4xl font-bold text-white tracking-tight">
+          Built to Stop Silent Suppressors Before They Hurt Rank
+        </h2>
+        <p class="mt-4 text-slate-400 text-base sm:text-lg">
+          3P resellers, rogue CSV imports, and shifting marketplace bots silently alter your listings every day. CatalogGuard locks your golden catalog record across every channel.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+        <!-- Card 1 -->
+        <div class="glass-card rounded-2xl p-6 sm:p-8 hover:border-indigo-500/40 transition-all group">
+          <div class="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-center text-indigo-400 mb-6 group-hover:scale-105 transition-transform">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-3">Cross-Channel Attribute Diff Engine</h3>
+          <p class="text-slate-400 text-sm sm:text-base leading-relaxed">
+            Continuously compares dimensions, net weights, unit counts, GTIN/UPCs, and variant parent-child relationships between your Shopify PIM and live marketplace listings to stop Buy Box suppression.
+          </p>
+          <div class="mt-5 pt-4 border-t border-slate-800/80 flex flex-wrap gap-2 text-xs font-mono text-slate-400">
+            <span class="px-2.5 py-1 rounded-md bg-obsidian-950 border border-slate-800">GTIN / UPC Parity</span>
+            <span class="px-2.5 py-1 rounded-md bg-obsidian-950 border border-slate-800">Unit Conversion Normalization</span>
+          </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="glass-card rounded-2xl p-6 sm:p-8 hover:border-emerald-500/40 transition-all group">
+          <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400 mb-6 group-hover:scale-105 transition-transform">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-3">Marketplace Policy & Banned-Claim Guardrails</h3>
+          <p class="text-slate-400 text-sm sm:text-base leading-relaxed">
+            Trained on Amazon Seller Central restricted product rules, TikTok Shop Health & Beauty guidelines, and FTC/FDA claim dictionaries—flagging unapproved medical, pesticidal, or eco claims before bots suspend your ASIN.
+          </p>
+          <div class="mt-5 pt-4 border-t border-slate-800/80 flex flex-wrap gap-2 text-xs font-mono text-slate-400">
+            <span class="px-2.5 py-1 rounded-md bg-obsidian-950 border border-slate-800">FDA / FTC Claim NLP</span>
+            <span class="px-2.5 py-1 rounded-md bg-obsidian-950 border border-slate-800">Hazmat UN3480 / UN3481</span>
+          </div>
+        </div>
+
+        <!-- Card 3 -->
+        <div class="glass-card rounded-2xl p-6 sm:p-8 hover:border-indigo-500/40 transition-all group">
+          <div class="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-center text-indigo-400 mb-6 group-hover:scale-105 transition-transform">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-3">Automated Image & Spec Compliance</h3>
+          <p class="text-slate-400 text-sm sm:text-base leading-relaxed">
+            Computer-vision checks validate pure #FFFFFF main image backgrounds, 85%+ product frame fill, resolution minimums, and prohibits promotional badges or watermarks that trigger instant search suppression.
+          </p>
+          <div class="mt-5 pt-4 border-t border-slate-800/80 flex flex-wrap gap-2 text-xs font-mono text-slate-400">
+            <span class="px-2.5 py-1 rounded-md bg-obsidian-950 border border-slate-800">RGB #FFFFFF Pixel Audit</span>
+            <span class="px-2.5 py-1 rounded-md bg-obsidian-950 border border-slate-800">Auto-Background Fix</span>
+          </div>
+        </div>
+
+        <!-- Card 4 -->
+        <div class="glass-card rounded-2xl p-6 sm:p-8 hover:border-emerald-500/40 transition-all group">
+          <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400 mb-6 group-hover:scale-105 transition-transform">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-3">One-Click Bi-Directional Feed Sync</h3>
+          <p class="text-slate-400 text-sm sm:text-base leading-relaxed">
+            Approve AI-suggested attribute patches in one click and push compliant JSON/XML updates directly via Amazon SP-API, TikTok Open API, and Walmart Item API—automatically pausing Sponsored Ads on suppressed SKUs until live.
+          </p>
+          <div class="mt-5 pt-4 border-t border-slate-800/80 flex flex-wrap gap-2 text-xs font-mono text-emerald-300">
+            <span class="px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20">Shopify Plus</span>
+            <span class="px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20">Amazon SP-API</span>
+            <span class="px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20">TikTok Shop</span>
+            <span class="px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20">Walmart API</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. HOW IT WORKS (3-STEP PIPELINE) -->
+  <section id="how-it-works" class="py-20 sm:py-24 border-t border-slate-800/80 bg-obsidian-900/40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-3xl mx-auto mb-16">
+        <span class="text-xs font-mono uppercase tracking-wider text-emerald-400">3-Minute OAuth Setup</span>
+        <h2 class="mt-2 text-3xl sm:text-4xl font-bold text-white tracking-tight">
+          How CatalogGuard Protects Your Omnichannel Shelf
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
+        <!-- Desktop Connector -->
+        <div class="hidden md:block absolute top-12 left-[16%] right-[16%] h-[1px] bg-gradient-to-r from-indigo-500/40 via-emerald-500/40 to-indigo-500/40"></div>
+
+        <!-- Step 1 -->
+        <div class="relative glass-card rounded-2xl p-6 sm:p-8 text-center">
+          <div class="w-12 h-12 rounded-full bg-obsidian-950 border-2 border-indigo-400 text-indigo-300 font-mono font-bold text-lg flex items-center justify-center mx-auto mb-6 shadow-glow-indigo relative z-10">
+            01
+          </div>
+          <h3 class="text-lg font-bold text-white mb-2">Connect Stores & Feeds</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">
+            Link Shopify, Amazon Seller Central, TikTok Shop, and Walmart via read/write OAuth in under 3 minutes. Designate your golden source of truth.
+          </p>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="relative glass-card rounded-2xl p-6 sm:p-8 text-center">
+          <div class="w-12 h-12 rounded-full bg-obsidian-950 border-2 border-emerald-400 text-emerald-300 font-mono font-bold text-lg flex items-center justify-center mx-auto mb-6 shadow-glow-emerald relative z-10">
+            02
+          </div>
+          <h3 class="text-lg font-bold text-white mb-2">Continuous AI Drift & Policy Scan</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">
+            Our agents poll live listings every 15 minutes for attribute overrides, restricted keywords, image background drift, and Buy Box losses.
+          </p>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="relative glass-card rounded-2xl p-6 sm:p-8 text-center">
+          <div class="w-12 h-12 rounded-full bg-obsidian-950 border-2 border-indigo-400 text-indigo-300 font-mono font-bold text-lg flex items-center justify-center mx-auto mb-6 shadow-glow-indigo relative z-10">
+            03
+          </div>
+          <h3 class="text-lg font-bold text-white mb-2">Auto-Remediate & Protect Revenue</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">
+            Push compliant attribute fixes back to channels automatically or with 1-click Slack approval—restoring Buy Boxes before sales tank.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. INTERACTIVE REVENUE & SUPPRESSION SAVINGS CALCULATOR -->
+  <section id="roi-calculator" class="py-20 sm:py-28 border-t border-slate-800/80 relative">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="glass-card rounded-3xl p-6 sm:p-10 lg:p-12 border border-slate-700/70 shadow-2xl">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          
+          <!-- Sliders Column (7 cols) -->
+          <div class="lg:col-span-7 space-y-7">
+            <div>
+              <span class="text-xs font-mono uppercase tracking-wider text-emerald-400">Omnichannel Revenue Recovery</span>
+              <h2 class="mt-2 text-2xl sm:text-4xl font-bold text-white tracking-tight">
+                Calculate Your Saved GMV & Ad Spend
+              </h2>
+              <p class="mt-2 text-sm sm:text-base text-slate-400">
+                See how much lost revenue, wasted Sponsored Product ad spend, and catalog ops labor CatalogGuard recovers annually.
+              </p>
+            </div>
+
+            <!-- Slider 1: Active SKU Count -->
+            <div class="space-y-2.5">
+              <div class="flex justify-between items-center">
+                <label for="slider-skus" class="text-sm font-medium text-slate-200">Active Omnichannel SKUs</label>
+                <span id="val-skus" class="px-3 py-1 rounded-lg bg-obsidian-950 border border-slate-700 font-mono text-indigo-300 font-semibold text-sm">2,500 SKUs</span>
+              </div>
+              <input id="slider-skus" type="range" min="250" max="25000" step="250" value="2500" oninput="updateCatalogROI()" class="w-full" />
+              <div class="flex justify-between text-xs font-mono text-slate-500">
+                <span>250</span>
+                <span>5,000</span>
+                <span>15,000</span>
+                <span>25,000+</span>
+              </div>
+            </div>
+
+            <!-- Slider 2: Monthly GMV -->
+            <div class="space-y-2.5">
+              <div class="flex justify-between items-center">
+                <label for="slider-gmv" class="text-sm font-medium text-slate-200">Monthly Marketplace GMV ($)</label>
+                <span id="val-gmv" class="px-3 py-1 rounded-lg bg-obsidian-950 border border-slate-700 font-mono text-emerald-400 font-semibold text-sm">$450,000 / mo</span>
+              </div>
+              <input id="slider-gmv" type="range" min="50000" max="3000000" step="25000" value="450000" oninput="updateCatalogROI()" class="w-full" />
+              <div class="flex justify-between text-xs font-mono text-slate-500">
+                <span>$50K</span>
+                <span>$750K</span>
+                <span>$1.5M</span>
+                <span>$3.0M+</span>
+              </div>
+            </div>
+
+            <!-- Slider 3: Average Suppressed Listing Days/Month -->
+            <div class="space-y-2.5">
+              <div class="flex justify-between items-center">
+                <label for="slider-days" class="text-sm font-medium text-slate-200">Avg. Suppressed / Lost Buy Box Days per Month</label>
+                <span id="val-days" class="px-3 py-1 rounded-lg bg-obsidian-950 border border-slate-700 font-mono text-indigo-300 font-semibold text-sm">4.5 days / mo</span>
+              </div>
+              <input id="slider-days" type="range" min="1" max="15" step="0.5" value="4.5" oninput="updateCatalogROI()" class="w-full" />
+              <div class="flex justify-between text-xs font-mono text-slate-500">
+                <span>1 day</span>
+                <span>5 days</span>
+                <span>10 days</span>
+                <span>15 days</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Output Metrics Panel (5 cols) -->
+          <div class="lg:col-span-5">
+            <div class="rounded-2xl bg-obsidian-950 border border-emerald-500/35 p-6 sm:p-8 space-y-6 shadow-glow-emerald">
+              <div>
+                <div class="text-xs font-mono uppercase tracking-wider text-slate-400">Annual Recovered GMV</div>
+                <div id="out-recovered-gmv" class="mt-1 text-4xl sm:text-5xl font-extrabold bg-gradient-to-r from-emerald-400 via-teal-300 to-indigo-400 bg-clip-text text-transparent">
+                  $340,200
+                </div>
+                <div class="text-xs text-slate-500 mt-1">Based on 84% faster conflict resolution time</div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-4 pt-4 border-t border-slate-800">
+                <div>
+                  <div class="text-xs text-slate-400">Wasted Ad Spend Saved</div>
+                  <div id="out-ad-spend" class="mt-1 text-xl sm:text-2xl font-bold font-mono text-emerald-400">$38,400/yr</div>
+                </div>
+                <div>
+                  <div class="text-xs text-slate-400">Catalog Ops Saved</div>
+                  <div id="out-ops-hours" class="mt-1 text-xl sm:text-2xl font-bold font-mono text-indigo-300">720 hrs/yr</div>
+                </div>
+              </div>
+
+              <button onclick="openAuditModal()" class="w-full py-3.5 px-5 rounded-xl font-semibold text-sm text-obsidian-950 bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 transition-all shadow-md">
+                Run Free Catalog Audit Now
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. TRANSPARENT PRICING TIERS -->
+  <section id="pricing" class="py-20 sm:py-28 border-t border-slate-800/80 bg-obsidian-900/40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-3xl mx-auto mb-16">
+        <span class="text-xs font-mono uppercase tracking-wider text-indigo-400">Predictable SKU-Based Tiers</span>
+        <h2 class="mt-2 text-3xl sm:text-4xl font-bold text-white tracking-tight">
+          Pay for Active SKUs, Not Marketplace Channels
+        </h2>
+        <p class="mt-4 text-slate-400 text-base sm:text-lg">
+          Every plan includes unlimited connected storefronts across Shopify, Amazon, TikTok Shop, and Walmart.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
+        <!-- Starter -->
+        <div class="glass-card rounded-2xl p-6 sm:p-8 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <h3 class="text-xl font-bold text-white">Starter</h3>
+              <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-obsidian-800 text-slate-300">Emerging Brands</span>
+            </div>
+            <div class="mt-6 flex items-baseline gap-1">
+              <span class="text-4xl font-extrabold text-white">$99</span>
+              <span class="text-slate-400 text-sm">/ month</span>
+            </div>
+            <p class="mt-3 text-sm text-slate-400">
+              Continuous catalog drift monitoring and instant suppression alerts for growing DTC & marketplace sellers.
+            </p>
+            <ul class="mt-6 space-y-3.5 text-sm text-slate-300 border-t border-slate-800 pt-6">
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span>Up to <strong>1,000 active SKUs</strong></span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span>Hourly cross-channel attribute & GTIN diff</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span>Banned medical & restricted claim scanner</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span>Slack & Email instant suppression alerts</span>
+              </li>
+            </ul>
+          </div>
+          <button onclick="openAuditModal('Starter ($99/mo)')" class="mt-8 w-full py-3 px-4 rounded-xl text-sm font-semibold text-white bg-obsidian-800 hover:bg-slate-700 border border-slate-700 transition-colors">
+            Start Free 14-Day Scan
+          </button>
+        </div>
+
+        <!-- Growth (Most Popular) -->
+        <div class="relative rounded-2xl p-6 sm:p-8 bg-obsidian-950 border-2 border-emerald-400 shadow-glow-emerald flex flex-col justify-between">
+          <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-gradient-to-r from-emerald-400 to-teal-300 text-obsidian-950 font-mono text-xs font-bold uppercase tracking-wider">
+            Most Popular
+          </div>
+          <div>
+            <div class="flex items-center justify-between">
+              <h3 class="text-xl font-bold text-white">Growth</h3>
+              <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">Omnichannel Scale</span>
+            </div>
+            <div class="mt-6 flex items-baseline gap-1">
+              <span class="text-4xl font-extrabold text-white">$299</span>
+              <span class="text-slate-400 text-sm">/ month</span>
+            </div>
+            <p class="mt-3 text-sm text-slate-400">
+              Full bi-directional auto-remediation, image white-background auditing, and ad-spend protection for scaling brands.
+            </p>
+            <ul class="mt-6 space-y-3.5 text-sm text-slate-200 border-t border-slate-800 pt-6">
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span>Up to <strong>10,000 active SKUs</strong></span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span><strong>One-Click Auto-Fix & Push Sync</strong> (SP-API & TikTok)</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span>Automated #FFFFFF main image & hazmat validation</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span>Auto-pause Amazon/TikTok PPC on suppressed SKUs</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span>15-minute real-time webhook drift polling</span>
+              </li>
+            </ul>
+          </div>
+          <button onclick="openAuditModal('Growth ($299/mo)')" class="mt-8 w-full py-3.5 px-4 rounded-xl text-sm font-semibold text-obsidian-950 bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 shadow-glow-emerald transition-all">
+            Audit My Catalog with Growth
+          </button>
+        </div>
+
+        <!-- Enterprise -->
+        <div class="glass-card rounded-2xl p-6 sm:p-8 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <h3 class="text-xl font-bold text-white">Enterprise</h3>
+              <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Aggregators & 1P/3P</span>
+            </div>
+            <div class="mt-6 flex items-baseline gap-1">
+              <span class="text-4xl font-extrabold text-white">Custom</span>
+              <span class="text-slate-400 text-sm">/ annual</span>
+            </div>
+            <p class="mt-3 text-sm text-slate-400">
+              Custom PIM/ERP webhooks (Akeneo, Salsify, NetSuite), multi-brand workspaces, and dedicated catalog engineers.
+            </p>
+            <ul class="mt-6 space-y-3.5 text-sm text-slate-300 border-t border-slate-800 pt-6">
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-indigo-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span><strong>Unlimited SKUs</strong> & multi-region marketplaces</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-indigo-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span>Native Salsify, Akeneo & NetSuite PIM connectors</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-indigo-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span>Custom brand compliance rulebooks & RBAC</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-indigo-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span>99.95% Uptime SLA & SOC 2 Type II dedicated VPC</span>
+              </li>
+            </ul>
+          </div>
+          <button onclick="openAuditModal('Enterprise Custom')" class="mt-8 w-full py-3 px-4 rounded-xl text-sm font-semibold text-white bg-obsidian-800 hover:bg-slate-700 border border-slate-700 transition-colors">
+            Talk to Catalog Architecture
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. FOOTER -->
+  <footer class="border-t border-slate-800 bg-obsidian-950 pt-16 pb-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-slate-800/80">
+        <div class="md:col-span-2 space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 to-indigo-500 flex items-center justify-center text-obsidian-950 font-bold">
+              CG
+            </div>
+            <span class="font-bold text-xl text-white">CatalogGuard<span class="text-emerald-400"> AI</span></span>
+          </div>
+          <p class="text-sm text-slate-400 max-w-md leading-relaxed">
+            Autonomous catalog attribute monitoring, marketplace policy guardrails, and bi-directional feed healing for high-growth omnichannel brands.
+          </p>
+          <div class="flex flex-wrap items-center gap-3 text-xs font-mono text-slate-500">
+            <span>SHOPIFY PLUS</span>
+            <span>•</span>
+            <span>AMAZON SP-API</span>
+            <span>•</span>
+            <span>TIKTOK SHOP</span>
+            <span>•</span>
+            <span>WALMART API</span>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <h4 class="text-xs font-mono uppercase tracking-wider text-slate-300 font-semibold">Platform</h4>
+          <ul class="space-y-2 text-sm text-slate-400">
+            <li><a href="#live-auditor" class="hover:text-emerald-400 transition-colors">Live Feed Auditor</a></li>
+            <li><a href="#features" class="hover:text-emerald-400 transition-colors">Attribute Diff Engine</a></li>
+            <li><a href="#roi-calculator" class="hover:text-emerald-400 transition-colors">GMV Recovery Calculator</a></li>
+            <li><a href="#pricing" class="hover:text-emerald-400 transition-colors">Pricing & Plans</a></li>
+          </ul>
+        </div>
+
+        <div class="space-y-3">
+          <h4 class="text-xs font-mono uppercase tracking-wider text-slate-300 font-semibold">Compliance & Security</h4>
+          <ul class="space-y-2 text-sm text-slate-400">
+            <li><button onclick="openAuditModal()" class="hover:text-emerald-400 transition-colors">Request Free Catalog Scan</button></li>
+            <li><a href="#features" class="hover:text-emerald-400 transition-colors">SOC 2 Type II Trust Center</a></li>
+            <li><a href="#features" class="hover:text-emerald-400 transition-colors">Amazon SP-API Data Protection</a></li>
+            <li><a href="#features" class="hover:text-emerald-400 transition-colors">Status: 99.99% Operational</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <div>© 2026 CatalogGuard AI, Inc. All rights reserved.</div>
+        <div class="flex items-center gap-6">
+          <a href="#" class="hover:text-slate-300">Privacy Policy</a>
+          <a href="#" class="hover:text-slate-300">Terms of Service</a>
+          <a href="#" class="hover:text-slate-300">DPA</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL 1: RUN FREE CATALOG SCAN / BOOK DEMO -->
+  <div id="audit-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-obsidian-950/85 backdrop-blur-md">
+    <div class="relative w-full max-w-lg rounded-2xl bg-obsidian-900 border border-slate-700 p-6 sm:p-8 shadow-2xl">
+      <button onclick="closeAuditModal()" class="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-white hover:bg-obsidian-800" aria-label="Close modal">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <!-- Form State -->
+      <div id="audit-form-view">
+        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-xs font-mono text-emerald-400 mb-3">
+          Read-Only Diagnostic Scan
+        </div>
+        <h3 class="text-2xl font-bold text-white">Run Your Free Catalog Conflict Scan</h3>
+        <p class="mt-1.5 text-sm text-slate-400">
+          We’ll audit up to 500 SKUs across your connected storefronts and send a full suppression & Buy Box risk report within 10 minutes.
+        </p>
+
+        <form onsubmit="submitAuditForm(event)" class="mt-6 space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Work Email *</label>
+            <input type="email" required placeholder="ops@glowskincare.com" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1.5">Storefront / Brand URL *</label>
+              <input type="text" required placeholder="glowskincare.com" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1.5">Plan Interest</label>
+              <select id="audit-plan-select" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-400">
+                <option value="Starter ($99/mo)">Starter (Up to 1,000 SKUs)</option>
+                <option value="Growth ($299/mo)" selected>Growth (Up to 10,000 SKUs)</option>
+                <option value="Enterprise Custom">Enterprise (Unlimited SKUs)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Active Channels</label>
+            <div class="grid grid-cols-2 gap-2 text-xs text-slate-300 font-mono">
+              <label class="flex items-center gap-2 p-2.5 rounded-lg bg-obsidian-950 border border-slate-800 cursor-pointer">
+                <input type="checkbox" checked class="accent-emerald-400" /> Shopify / Plus
+              </label>
+              <label class="flex items-center gap-2 p-2.5 rounded-lg bg-obsidian-950 border border-slate-800 cursor-pointer">
+                <input type="checkbox" checked class="accent-emerald-400" /> Amazon Seller Central
+              </label>
+              <label class="flex items-center gap-2 p-2.5 rounded-lg bg-obsidian-950 border border-slate-800 cursor-pointer">
+                <input type="checkbox" checked class="accent-emerald-400" /> TikTok Shop
+              </label>
+              <label class="flex items-center gap-2 p-2.5 rounded-lg bg-obsidian-950 border border-slate-800 cursor-pointer">
+                <input type="checkbox" class="accent-emerald-400" /> Walmart Marketplace
+              </label>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3.5 px-5 rounded-xl font-semibold text-sm text-obsidian-950 bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 shadow-glow-emerald transition-all">
+            Launch Free Catalog Scan
+          </button>
+        </form>
+      </div>
+
+      <!-- Success State -->
+      <div id="audit-success-view" class="hidden text-center py-6 space-y-4">
+        <div class="w-14 h-14 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <h3 class="text-2xl font-bold text-white">Catalog Scan Provisioned!</h3>
+        <p class="text-sm text-slate-300 max-w-sm mx-auto leading-relaxed">
+          Check your inbox for your one-click Shopify & Amazon SP-API OAuth invite. Your initial drift diagnostic will populate automatically.
+        </p>
+        <button onclick="closeAuditModal()" class="mt-2 px-6 py-2.5 rounded-xl text-sm font-semibold bg-obsidian-800 hover:bg-slate-700 text-white border border-slate-700">
+          Return to Live Auditor
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: SIGN IN MODAL -->
+  <div id="signin-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-obsidian-950/85 backdrop-blur-md">
+    <div class="relative w-full max-w-md rounded-2xl bg-obsidian-900 border border-slate-700 p-6 sm:p-8 shadow-2xl">
+      <button onclick="closeSignInModal()" class="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-white hover:bg-obsidian-800" aria-label="Close modal">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+      <h3 class="text-xl font-bold text-white">Sign in to CatalogGuard AI</h3>
+      <p class="mt-1 text-xs text-slate-400">Omnichannel Catalog Operations Workspace</p>
+      <form onsubmit="submitSignInForm(event)" class="mt-5 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Work Email *</label>
+          <input type="email" required placeholder="you@brand.com" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Password *</label>
+          <input type="password" required placeholder="••••••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-400" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl font-semibold text-sm text-white bg-indigo-500 hover:bg-indigo-400 transition-colors">
+          Sign In to Workspace
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE WORKBENCH, ROI & MODAL JAVASCRIPT -->
+  <script>
+    // =========================================================================
+    // 1. OMNICHANNEL SKU DATASET (3 REALISTIC SCENARIOS)
+    // =========================================================================
+    const SKU_SCENARIOS = {
+      'CG-902': {
+        sku: 'CG-902',
+        name: 'HydraGlow Vitamin C Serum (30ml)',
+        gtin: '00850048192041',
+        gmvAtRisk: '$1,420/day GMV at risk',
+        channels: [
+          { name: 'Shopify Master', status: 'Synced', detail: 'PIM Golden Source' },
+          { name: 'Amazon US', status: 'At Risk', detail: 'Bullet #3 Claim Flag' },
+          { name: 'TikTok Shop', status: 'Suppressed', detail: 'Restricted Medical Claim' },
+          { name: 'Walmart', status: 'At Risk', detail: 'Net Volume Drift' }
+        ],
+        rawDiffs: [
+          {
+            field: 'bullet_point_3',
+            masterLabel: 'Shopify Master',
+            masterVal: '"Visibly brightens dull skin tone and supports natural collagen elasticity."',
+            driftLabel: 'TikTok Shop / Amazon',
+            driftVal: '"Clinically cures acne & eczema inflammation within 7 days."',
+            fixedVal: '"Visibly brightens dull skin tone and supports natural collagen elasticity."'
+          },
+          {
+            field: 'net_content_volume',
+            masterLabel: 'Shopify Master',
+            masterVal: '30 ml (1.01 fl oz)',
+            driftLabel: 'Walmart Marketplace',
+            driftVal: '1.0 fl oz (29.5 ml)',
+            fixedVal: '30 ml (1.01 fl oz)'
+          }
+        ],
+        alerts: [
+          {
+            severity: 'critical',
+            title: 'CRITICAL SUPPRESSION: Restricted Medical & Disease Claim Detected',
+            policy: 'TikTok Shop Health & Beauty Policy §3.1 • Amazon Seller Central Policy §4.2',
+            explanation: 'Bullet #3 on TikTok Shop & Amazon contains unapproved drug/disease claims ("cures acne & eczema"), triggering automatic FDA/OTC drug classification suppression.',
+            remediationPreview: 'Replace Bullet #3 with compliant cosmetic structure-function copy from Shopify Master and resubmit feed via TikTok Open API.'
+          },
+          {
+            severity: 'warning',
+            title: 'ATTRIBUTE DRIFT: Net Volume Mismatch (30ml vs 1.0 fl oz)',
+            policy: 'Walmart Item Spec v4.8 • FPLA Net Quantity Accuracy Rule',
+            explanation: 'Walmart listing displays "1.0 fl oz" while packaging & Shopify Master declare "30 ml (1.01 fl oz)", causing unit-price comparison mismatch.',
+            remediationPreview: 'Normalize net_content_volume to "30 ml (1.01 fl oz)" across Walmart & Amazon attributes.'
+          }
+        ],
+        jsonPayload: {
+          sku: 'CG-902',
+          gtin: '00850048192041',
+          brand: 'HydraGlow Botanicals',
+          sync_targets: ['shopify', 'amazon_us', 'tiktok_shop', 'walmart_us'],
+          compliance_status: 'PATCH_READY',
+          normalized_attributes: {
+            title: 'HydraGlow 15% Vitamin C + Ferulic Brightening Serum (30ml / 1.01 fl oz)',
+            net_content_volume_ml: 30,
+            net_content_volume_fl_oz: 1.01,
+            bullet_point_3: 'Visibly brightens dull skin tone and supports natural collagen elasticity.',
+            restricted_claims_verified: true
+          }
+        }
+      },
+
+      'CG-418': {
+        sku: 'CG-418',
+        name: 'AeroPulse ANC Wireless Headphones',
+        gtin: '00810092441809',
+        gmvAtRisk: '$2,890/day GMV at risk',
+        channels: [
+          { name: 'Shopify Master', status: 'Synced', detail: 'UN3481 SDS Attached' },
+          { name: 'Amazon US', status: 'Suppressed', detail: 'Hazmat + Image #F7F7F7' },
+          { name: 'TikTok Shop', status: 'Synced', detail: 'Active In-Stock' },
+          { name: 'Walmart', status: 'At Risk', detail: 'Battery Watt-Hr Missing' }
+        ],
+        rawDiffs: [
+          {
+            field: 'hazmat_un_number',
+            masterLabel: 'Shopify Master',
+            masterVal: 'UN3481 (Lithium-ion battery contained in equipment • 2.96 Wh)',
+            driftLabel: 'Amazon Seller Central',
+            driftVal: 'NULL / Missing Dangerous Goods Exemption Sheet',
+            fixedVal: 'UN3481 (Lithium-ion battery contained in equipment • 2.96 Wh)'
+          },
+          {
+            field: 'main_image_bg_hex',
+            masterLabel: 'PIM Studio Master',
+            masterVal: 'RGB(255, 255, 255) #FFFFFF • 88% Frame Fill',
+            driftLabel: 'Amazon US Main Image',
+            driftVal: 'RGB(247, 247, 247) #F7F7F7 (Off-white studio shadow)',
+            fixedVal: 'RGB(255, 255, 255) #FFFFFF (Auto-clipped & verified)'
+          }
+        ],
+        alerts: [
+          {
+            severity: 'critical',
+            title: 'FBA HAZMAT HOLD: Missing UN3481 Lithium-Ion Battery Attribute',
+            policy: 'Amazon Dangerous Goods Identification Guide • IATA PI 967',
+            explanation: 'Amazon SP-API flagged missing battery_cell_composition and UN3481 classification after a 3P reseller edited the catalog contribution, blocking FBA inbound & live offers.',
+            remediationPreview: 'Inject UN3481, 2.96 Wh lithium-ion cell specs, and link verified SDS document ID to Amazon SP-API.'
+          },
+          {
+            severity: 'warning',
+            title: 'IMAGE COMPLIANCE VIOLATION: Main Image Background #F7F7F7',
+            policy: 'Amazon Product Image Requirements §2.1 (Pure White #FFFFFF)',
+            explanation: 'Automated pixel inspection detected #F7F7F7 off-white background pixels on MAIN image slot, triggering search suppression.',
+            remediationPreview: 'Push auto-matted pure #FFFFFF 2000x2000px hero asset to Amazon & Walmart image slots.'
+          }
+        ],
+        jsonPayload: {
+          sku: 'CG-418',
+          gtin: '00810092441809',
+          brand: 'AeroPulse Audio',
+          sync_targets: ['shopify', 'amazon_us', 'tiktok_shop', 'walmart_us'],
+          compliance_status: 'PATCH_READY',
+          normalized_attributes: {
+            hazmat_class: 'UN3481',
+            battery_type: 'Lithium Ion',
+            battery_energy_wh: 2.96,
+            main_image_background_hex: '#FFFFFF',
+            main_image_url: 'https://cdn.catalogguard.ai/assets/CG-418-main-pure-white.jpg'
+          }
+        }
+      },
+
+      'CG-115': {
+        sku: 'CG-115',
+        name: 'NordicRoast Organic Espresso Beans (2lb)',
+        gtin: '00860004911527',
+        gmvAtRisk: '$960/day Buy Box loss',
+        channels: [
+          { name: 'Shopify Master', status: 'Synced', detail: '907g (2.0 lb) Golden' },
+          { name: 'Amazon US', status: 'At Risk', detail: 'Missing USDA Cert ID' },
+          { name: 'TikTok Shop', status: 'Synced', detail: 'Active Shoppable' },
+          { name: 'Walmart', status: 'Suppressed', detail: 'Weight Drift (850g)' }
+        ],
+        rawDiffs: [
+          {
+            field: 'item_net_weight',
+            masterLabel: 'Shopify Master',
+            masterVal: '907 g (32.0 oz / 2.0 lb)',
+            driftLabel: 'Walmart Marketplace',
+            driftVal: '850 g (1.87 lb) — Legacy Distributor Feed Override',
+            fixedVal: '907 g (32.0 oz / 2.0 lb)'
+          },
+          {
+            field: 'organic_certification_id',
+            masterLabel: 'Shopify Master',
+            masterVal: 'USDA NOP Cert #ORG-88412-US (CCOF Accredited)',
+            driftLabel: 'Amazon US A+ / Grocery',
+            driftVal: 'Empty / Unverified Organic Claim',
+            fixedVal: 'USDA NOP Cert #ORG-88412-US (CCOF Accredited)'
+          }
+        ],
+        alerts: [
+          {
+            severity: 'critical',
+            title: 'BUY BOX SUPPRESSION: Net Weight Conflict (907g vs 850g)',
+            policy: 'Walmart Price Parity & Pack-Size Consistency Policy §6.4',
+            explanation: 'A distributor EDI feed overwrote Walmart net weight to 850g while Shopify D2C lists 907g (2lb), causing Walmart’s algorithm to unpublish the Buy Box.',
+            remediationPreview: 'Lock item_net_weight to 907g (32 oz) and override distributor contribution priority on Walmart.'
+          },
+          {
+            severity: 'warning',
+            title: 'GROCERY COMPLIANCE: Missing USDA Organic Certifier ID',
+            policy: 'Amazon Grocery & Gourmet Foods Organic Policy • 7 CFR Part 205',
+            explanation: 'Listing title claims "Organic" without populating organic_certification_number in Amazon Grocery attributes.',
+            remediationPreview: 'Populate USDA NOP Cert #ORG-88412-US and certifier agency CCOF into Amazon SP-API.'
+          }
+        ],
+        jsonPayload: {
+          sku: 'CG-115',
+          gtin: '00860004911527',
+          brand: 'NordicRoast Coffee Co.',
+          sync_targets: ['shopify', 'amazon_us', 'tiktok_shop', 'walmart_us'],
+          compliance_status: 'PATCH_READY',
+          normalized_attributes: {
+            net_weight_grams: 907,
+            net_weight_oz: 32.0,
+            usda_organic_certified: true,
+            organic_cert_id: 'ORG-88412-US',
+            certifying_agent: 'CCOF Certification Services'
+          }
+        }
+      }
+    };
+
+    // Track per-SKU remediation state
+    const remediatedState = {
+      'CG-902': false,
+      'CG-418': false,
+      'CG-115': false
+    };
+
+    let activeSkuId = 'CG-902';
+    let activeRightTab = 'visual';
+
+    // =========================================================================
+    // 2. AUDITOR WORKBENCH RENDERING & INTERACTIONS
+    // =========================================================================
+    function selectSku(skuId) {
+      activeSkuId = skuId;
+
+      // Update top SKU selector button styling
+      ['CG-902', 'CG-418', 'CG-115'].forEach((id) => {
+        const btn = document.getElementById(`sku-btn-${id}`);
+        if (id === skuId) {
+          btn.className = 'px-3.5 py-2.5 rounded-xl text-left transition-all bg-obsidian-800 text-white border border-indigo-500/50 shadow-sm';
+        } else {
+          btn.className = 'px-3.5 py-2.5 rounded-xl text-left transition-all text-slate-400 hover:text-white border border-transparent';
+        }
+      });
+
+      renderAuditorWorkbench();
+    }
+
+    function switchRightView(viewName) {
+      activeRightTab = viewName;
+      const visualEl = document.getElementById('right-visual-view');
+      const jsonEl = document.getElementById('right-json-view');
+      const btnVisual = document.getElementById('toggle-visual-btn');
+      const btnJson = document.getElementById('toggle-json-btn');
+
+      if (viewName === 'visual') {
+        visualEl.classList.remove('hidden');
+        jsonEl.classList.add('hidden');
+        btnVisual.className = 'px-3 py-1 rounded-md text-xs font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 transition-all';
+        btnJson.className = 'px-3 py-1 rounded-md text-xs font-mono text-slate-400 hover:text-white transition-all';
+      } else {
+        visualEl.classList.add('hidden');
+        jsonEl.classList.remove('hidden');
+        btnJson.className = 'px-3 py-1 rounded-md text-xs font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-all';
+        btnVisual.className = 'px-3 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-white transition-all';
+      }
+    }
+
+    function renderAuditorWorkbench() {
+      const data = SKU_SCENARIOS[activeSkuId];
+      const isFixed = remediatedState[activeSkuId];
+
+      // Update Top Header
+      document.getElementById('wb-sku-header').textContent = `SKU #${data.sku} • ${data.name}`;
+      document.getElementById('wb-gtin-badge').textContent = `GTIN: ${data.gtin}`;
+
+      const statusBadge = document.getElementById('wb-scan-status');
+      const riskBadge = document.getElementById('wb-revenue-risk');
+      const pillBadge = document.getElementById(`pill-badge-${activeSkuId}`);
+
+      if (isFixed) {
+        statusBadge.className = 'px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        statusBadge.textContent = 'All 4 Channels Synced • Just now';
+        riskBadge.className = 'px-2 py-0.5 text-[11px] font-mono rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        riskBadge.textContent = '$0 at risk • Protected';
+        pillBadge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono';
+        pillBadge.textContent = 'SYNCED';
+      } else {
+        statusBadge.className = 'px-2.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30';
+        statusBadge.textContent = 'Drift Detected • 2m ago';
+        riskBadge.className = 'px-2 py-0.5 text-[11px] font-mono rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30';
+        riskBadge.textContent = data.gmvAtRisk;
+        if (activeSkuId === 'CG-115') {
+          pillBadge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono';
+          pillBadge.textContent = 'BUY BOX RISK';
+        } else {
+          pillBadge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono';
+          pillBadge.textContent = '2 CONFLICTS';
+        }
+      }
+
+      // Render Channel Sync Matrix
+      const matrixHtml = data.channels.map((ch) => {
+        const effectiveStatus = isFixed ? 'Synced' : ch.status;
+        const effectiveDetail = isFixed ? 'Verified & Locked' : ch.detail;
+
+        let badgeClass = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+        let dotClass = 'bg-emerald-400';
+        if (effectiveStatus === 'Suppressed') {
+          badgeClass = 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+          dotClass = 'bg-rose-400 animate-ping';
+        } else if (effectiveStatus === 'At Risk') {
+          badgeClass = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+          dotClass = 'bg-amber-400';
+        }
+
+        return `
+          <div class="p-3 rounded-xl bg-obsidian-900/90 border border-slate-800 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-semibold text-white">${ch.name}</span>
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono border ${badgeClass}">
+                <span class="w-1.5 h-1.5 rounded-full ${dotClass}"></span>
+                ${effectiveStatus}
+              </span>
+            </div>
+            <div class="text-[11px] font-mono text-slate-400 truncate">${effectiveDetail}</div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('channel-matrix-grid').innerHTML = matrixHtml;
+
+      // Render Side-by-Side Raw Attribute Diff
+      const diffHtml = data.rawDiffs.map((diff) => `
+        <div class="p-3.5 rounded-xl bg-obsidian-900/80 border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] text-indigo-300 font-semibold">${diff.field}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded ${isFixed ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}">
+              ${isFixed ? 'PARITY RESTORED' : 'DRIFT DETECTED'}
+            </span>
+          </div>
+          <div class="p-2 rounded-lg bg-emerald-500/5 border border-emerald-500/20 text-[11px]">
+            <span class="text-emerald-400 block text-[10px]">+ ${diff.masterLabel} (Master):</span>
+            <span class="text-slate-200">${diff.masterVal}</span>
+          </div>
+          <div class="p-2 rounded-lg ${isFixed ? 'bg-emerald-500/10 border-emerald-500/30' : 'bg-rose-500/10 border-rose-500/30'} border text-[11px]">
+            <span class="${isFixed ? 'text-emerald-400' : 'text-rose-400'} block text-[10px]">
+              ${isFixed ? '✓ ' + diff.driftLabel + ' (Patched):' : '- ' + diff.driftLabel + ' (Live Drift):'}
+            </span>
+            <span class="${isFixed ? 'text-emerald-200' : 'text-rose-200'}">${isFixed ? diff.fixedVal : diff.driftVal}</span>
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('raw-diff-container').innerHTML = diffHtml;
+
+      // Render Right Panel Alerts or Remediated Banner
+      if (isFixed) {
+        document.getElementById('conflict-alerts-list').innerHTML = `
+          <div class="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/35 space-y-3">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              </div>
+              <div>
+                <div class="text-sm font-bold text-emerald-300">All Catalog Conflicts Auto-Remediated & Synced</div>
+                <div class="text-xs text-emerald-200/80">Bi-directional feed updates accepted by Amazon SP-API, TikTok Open API & Walmart Item API.</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 text-xs font-mono">
+              <div class="p-2.5 rounded-lg bg-obsidian-950/80 border border-emerald-500/20 text-slate-300">
+                <span class="text-slate-500 block text-[10px]">FEED BATCH ID</span>
+                #CG-SYNC-99481
+              </div>
+              <div class="p-2.5 rounded-lg bg-obsidian-950/80 border border-emerald-500/20 text-slate-300">
+                <span class="text-slate-500 block text-[10px]">BUY BOX STATUS</span>
+                100% Eligible
+              </div>
+              <div class="p-2.5 rounded-lg bg-obsidian-950/80 border border-emerald-500/20 text-slate-300">
+                <span class="text-slate-500 block text-[10px]">DRIFT LOCK</span>
+                Active (15m poll)
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        const alertsHtml = data.alerts.map((al) => {
+          const isCrit = al.severity === 'critical';
+          return `
+            <div class="p-4 rounded-xl bg-obsidian-950 border ${isCrit ? 'border-rose-500/40' : 'border-amber-500/40'} space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold ${isCrit ? 'text-rose-300' : 'text-amber-300'}">
+                  <span class="w-2 h-2 rounded-full ${isCrit ? 'bg-rose-400' : 'bg-amber-400'}"></span>
+                  ${al.title}
+                </span>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-obsidian-900 text-indigo-300 border border-indigo-500/25">
+                  ${al.policy}
+                </span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">${al.explanation}</p>
+              <div class="p-3 rounded-lg bg-indigo-500/10 border border-indigo-500/25 text-xs">
+                <span class="font-mono text-[10px] uppercase tracking-wider text-indigo-300 block mb-1">AI One-Click Auto-Remediation Patch</span>
+                <span class="text-slate-200">${al.remediationPreview}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+        document.getElementById('conflict-alerts-list').innerHTML = alertsHtml;
+      }
+
+      // Render Normalized Feed JSON
+      const payloadClone = JSON.parse(JSON.stringify(data.jsonPayload));
+      if (isFixed) {
+        payloadClone.compliance_status = 'SYNCED_AND_LOCKED';
+        payloadClone.last_synced_at = new Date().toISOString();
+      }
+      document.getElementById('normalized-json-pre').textContent = JSON.stringify(payloadClone, null, 2);
+
+      // Update Bottom Action Bar Buttons
+      const fixBtn = document.getElementById('btn-autofix-push');
+      const resetBtn = document.getElementById('btn-reset-sku');
+      const captionEl = document.getElementById('bottom-sync-caption');
+
+      if (isFixed) {
+        fixBtn.disabled = true;
+        fixBtn.className = 'w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 cursor-default flex items-center justify-center gap-2';
+        fixBtn.innerHTML = `
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          <span>All Channels Synced</span>
+        `;
+        resetBtn.classList.remove('hidden');
+        captionEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Golden master attributes locked against 3P overrides</span>`;
+      } else {
+        fixBtn.disabled = false;
+        fixBtn.className = 'w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-obsidian-950 bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 shadow-glow-emerald transition-all flex items-center justify-center gap-2';
+        fixBtn.innerHTML = `
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span>Auto-Fix & Push Sync</span>
+        `;
+        resetBtn.classList.add('hidden');
+        captionEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span><span>AI remediation patches staged for SP-API, TikTok & Walmart feeds</span>`;
+      }
+    }
+
+    function autoFixAndPushSync() {
+      remediatedState[activeSkuId] = true;
+      renderAuditorWorkbench();
+      showToast(
+        `SKU #${activeSkuId} Remediated & Synced`,
+        'Compliant attributes pushed to Shopify, Amazon SP-API, TikTok Shop & Walmart. Buy Box status restored.'
+      );
+    }
+
+    function resetCurrentSku() {
+      remediatedState[activeSkuId] = false;
+      renderAuditorWorkbench();
+    }
+
+    // =========================================================================
+    // 3. REVENUE & SUPPRESSION SAVINGS CALCULATOR
+    // =========================================================================
+    function updateCatalogROI() {
+      const skus = parseInt(document.getElementById('slider-skus').value, 10);
+      const monthlyGmv = parseInt(document.getElementById('slider-gmv').value, 10);
+      const suppressedDays = parseFloat(document.getElementById('slider-days').value);
+
+      document.getElementById('val-skus').textContent = `${skus.toLocaleString()} SKUs`;
+      document.getElementById('val-gmv').textContent = `$${monthlyGmv.toLocaleString()} / mo`;
+      document.getElementById('val-days').textContent = `${suppressedDays} days / mo`;
+
+      // Estimate annual recovered GMV (~7.5% of catalog affected per month * days lost * 84% recovery rate)
+      const dailyGmv = monthlyGmv / 30;
+      const impactedShare = Math.min(0.18, 0.05 + (skus / 25000) * 0.09);
+      const annualRecoveredGmv = Math.round(dailyGmv * impactedShare * suppressedDays * 12 * 0.84);
+
+      // Prevented wasted ad spend on suppressed / Buy-Box-lost SKUs
+      const savedAdSpend = Math.round(annualRecoveredGmv * 0.115);
+
+      // Catalog ops hours saved (manual CSV/case-log triage eliminated)
+      const opsHoursSaved = Math.round((skus * 0.24) + (suppressedDays * 28));
+
+      document.getElementById('out-recovered-gmv').textContent = `$${annualRecoveredGmv.toLocaleString()}`;
+      document.getElementById('out-ad-spend').textContent = `$${savedAdSpend.toLocaleString()}/yr`;
+      document.getElementById('out-ops-hours').textContent = `${opsHoursSaved.toLocaleString()} hrs/yr`;
+    }
+
+    // =========================================================================
+    // 4. TOASTS, CLIPBOARD & MODALS
+    // =========================================================================
+    function showToast(title, message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'pointer-events-auto max-w-sm w-full rounded-xl bg-obsidian-900 border border-emerald-500/45 p-4 shadow-2xl flex items-start gap-3 transform transition-all duration-300 translate-y-2 opacity-0';
+      toast.innerHTML = `
+        <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <div class="flex-1">
+          <div class="text-xs font-bold text-white">${title}</div>
+          <div class="text-xs text-slate-300 mt-0.5 leading-relaxed">${message}</div>
+        </div>
+      `;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4500);
+    }
+
+    function copyNormalizedJson() {
+      const text = document.getElementById('normalized-json-pre').textContent;
+      const tempInput = document.createElement('textarea');
+      tempInput.value = text;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast('Normalized Feed JSON Copied', `Payload for SKU #${activeSkuId} copied to clipboard.`);
+      } catch (e) {
+        showToast('Payload Ready', 'JSON payload selected.');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('mobile-menu').classList.toggle('hidden');
+    }
+
+    function openAuditModal(planName) {
+      const modal = document.getElementById('audit-modal');
+      document.getElementById('audit-form-view').classList.remove('hidden');
+      document.getElementById('audit-success-view').classList.add('hidden');
+      if (planName) {
+        const sel = document.getElementById('audit-plan-select');
+        for (let i = 0; i < sel.options.length; i++) {
+          if (sel.options[i].value === planName) {
+            sel.selectedIndex = i;
+            break;
+          }
+        }
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAuditModal() {
+      const modal = document.getElementById('audit-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitAuditForm(e) {
+      e.preventDefault();
+      document.getElementById('audit-form-view').classList.add('hidden');
+      document.getElementById('audit-success-view').classList.remove('hidden');
+    }
+
+    function openSignInModal() {
+      const modal = document.getElementById('signin-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSignInModal() {
+      const modal = document.getElementById('signin-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitSignInForm(e) {
+      e.preventDefault();
+      closeSignInModal();
+      showToast('Workspace SSO Ready', 'Redirecting to your CatalogGuard AI organization portal...');
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAuditorWorkbench();
+      updateCatalogROI();
+    });
+  </script>
+</body>
+</html>
